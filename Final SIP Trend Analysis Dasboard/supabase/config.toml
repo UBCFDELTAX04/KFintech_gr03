@@ -1,0 +1,7 @@
+project_id = "mutual-fund-platform"
+
+[functions.api]
+verify_jwt = true
+
+[functions.admin-api]
+verify_jwt = false

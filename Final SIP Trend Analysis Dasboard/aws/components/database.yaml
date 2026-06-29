@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Database stack containing RDS PostgreSQL'
+
+Parameters:
+  Environment:
+    Type: String
+    Default: production
+    AllowedValues: [development, staging, production]
+    Description: Deployment environment label
+
+  PrivateSubnetA:
+    Type: String
+    Description: Private Subnet A ID
+
+  PrivateSubnetB:
+    Type: String
+    Description: Private Subnet B ID
+
+  RdsSecurityGroup:
+    Type: String
+    Description: Security Group ID for RDS
+
+  DbUsername:
+    Type: String
+    Default: dbadmin
+    Description: Master username for the RDS PostgreSQL database
+
+  DbPassword:
+    Type: String
+    NoEcho: true
+    Description: Master password for the RDS PostgreSQL database (minimum 8 characters)
+
+Resources:
+  RdsSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Subnets for RDS PostgreSQL Database Instance
+      SubnetIds:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+
+  PostgreSqlDatabase:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBName: mutual_fund_platform
+      AllocatedStorage: '20'
+      MaxAllocatedStorage: '100'
+      DBInstanceClass: db.t4g.micro
+      Engine: postgres
+      EngineVersion: '16.1'
+      MasterUsername: !Ref DbUsername
+      MasterUserPassword: !Ref DbPassword
+      DBSubnetGroupName: !Ref RdsSubnetGroup
+      VPCSecurityGroups:
+        - !Ref RdsSecurityGroup
+      MultiAZ: false
+      PubliclyAccessible: false
+      StorageEncrypted: true
+      DeletionProtection: false
+      Tags:
+        - Key: Name
+          Value: !Sub '${Environment}-rds-postgresql'
+
+Outputs:
+  DatabaseAddress:
+    Description: Database endpoint address
+    Value: !GetAtt PostgreSqlDatabase.Endpoint.Address
+  DatabasePort:
+    Description: Database endpoint port
+    Value: !GetAtt PostgreSqlDatabase.Endpoint.Port
